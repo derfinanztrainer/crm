@@ -4,7 +4,7 @@
  * Dabei wird der Browser-Cache übergangen (GitHub Pages lässt Dateien sonst bis zu 10 Minuten veraltet im Cache).
  * Anfragen an Dropbox (andere Domain) werden nie zwischengespeichert – Kundendaten landen nicht im Cache.
  */
-const CACHE = 'crm-v29';
+const CACHE = 'crm-v30';
 const CORE = ['./', './index.html', './css/app.css', './js/storage.js', './js/brain.js', './js/erkennung.js', './js/ai.js', './js/app.js',
   './manifest.webmanifest', './mobil.html', './mobil.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png'];
 

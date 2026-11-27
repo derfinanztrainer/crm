@@ -2067,12 +2067,14 @@
     const planned = new Set(upcomingTermine().map(a => a.contactId));
     const openTasks = Store.all('tasks').filter(t => !t.done && t.contactId);
     const kin = Net.kinship(rl);
-    const STAGE_P = { angebot: [3, 'Angebot liegt vor'], analyse: [2.8, 'Steckt in der Beratung'], termin: [2.4, 'War schon für einen Termin vorgesehen'],
-      kontakt: [2, 'Erstkontakt hat stattgefunden'], neu: [1.2, 'Neu in der Pipeline'], verloren: [0.2, 'Stand auf „verloren“'] };
+    // Nur wer höchstens bis „Erstkontakt“ gekommen ist (oder noch nicht in der Pipeline steht) – weiter fortgeschrittene laufen schon
+    const MAX_STUFE = new Set(['', 'neu', 'kontakt']);
+    const STAGE_P = { kontakt: [2, 'Erstkontakt hat stattgefunden'], neu: [1.2, 'Neu in der Pipeline'] };
     const out = [];
     for (const c of all) {
       if (kunden.has(c.id) || c.status === 'inaktiv' || c.keinInteresse || planned.has(c.id) || Net.isChildInFamily(c, rl)) continue;
       if (c.terminPause && c.terminPause > today) continue;
+      if (!MAX_STUFE.has(c.stage || '')) continue;
       let s = 0; const why = [];
       const st = STAGE_P[c.stage] || [1, ''];
       s += st[0]; if (st[1]) why.push(st[1]);
@@ -2111,7 +2113,7 @@
     }
     const all = terminKandidaten(), byId = new Map(all.map(x => [x.c.id, x]));
     const picks = mPicks.map(id => byId.get(id)).filter(Boolean);
-    return `<p class="muted small m-intro">Noch keine Kunden, ohne geplanten Termin – sortiert nach Pipeline-Phase, Empfehlung, Nähe zu deinen Kunden, letztem Kontakt und Anlässen.</p>
+    return `<p class="muted small m-intro">Noch keine Kunden, höchstens auf Stufe „Erstkontakt“, ohne geplanten Termin – sortiert nach Phase, Empfehlung, Nähe zu deinen Kunden, letztem Kontakt und Anlässen.</p>
       ${picks.length ? picks.map((x, i) => `<section class="card m-pick">
         <div class="m-pick-head"><span class="m-rank">${i + 1}</span>${avatar(x.c)}<div class="item-main"><div class="item-title"><a href="#/kontakt/${x.c.id}">${esc(fullName(x.c))}</a></div>
           <div class="item-sub">${statusBadge(x.c)}${stageBadge(x.c)}</div></div></div>
@@ -2121,7 +2123,7 @@
           <button class="btn" data-action="new-termin" data-id="c:${x.c.id}">${icon('calendar')} Termin</button>
           <button class="btn btn-ghost" data-action="m-pause" data-id="${x.c.id}" title="${TERMIN_PAUSE_TAGE} Tage nicht mehr vorschlagen">Nicht jetzt</button>
         </div></section>`).join('')
-      : `<section class="card">${empty('Gerade niemand passend – alle Nicht-Kunden haben schon einen Termin, sind pausiert oder als „kein Interesse“ markiert.')}</section>`}
+      : `<section class="card">${empty('Gerade niemand passend – alle Nicht-Kunden bis Stufe „Erstkontakt“ haben schon einen Termin, sind pausiert oder als „kein Interesse“ markiert.')}</section>`}
       <div class="m-row"><button class="btn" data-action="m-next5">Andere 5</button><a class="btn btn-ghost" href="#/mobil">Zurück</a></div>`;
   }
 
