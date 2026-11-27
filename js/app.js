@@ -1475,7 +1475,8 @@
             ${field('Speicherort in der Dropbox', 'path', cfg.path, { attrs: 'id="dbxPath" spellcheck="false" autocapitalize="off"' })}
           </div></li>
           <li><button class="btn btn-primary" data-action="dbx-auth">Bei Dropbox anmelden</button>
-            <span class="muted small">Öffnet Dropbox in einem neuen Fenster: dort „Zulassen" klicken und den angezeigten Code kopieren.</span></li>
+            <span class="muted small">Öffnet Dropbox in einem neuen Fenster: dort „Zulassen" klicken und den angezeigten Code kopieren (am Handy: Code lange antippen → Kopieren, dann mit „Fertig“/„Schließen“ zurück).</span>
+            <div class="dbx-link" id="dbxLinkBox"></div></li>
           <li><div class="inline-form"><input id="dbxCode" type="text" placeholder="Code hier einfügen" autocomplete="off" spellcheck="false" autocapitalize="off">
             <button class="btn btn-primary" data-action="dbx-finish">Verbinden</button></div></li>
         </ol>`}
@@ -1797,12 +1798,20 @@
     'task-tab': id => { taskTab = id; render(); },
     'sync-now': () => Store.syncNow(),
     'dbx-auth': async () => {
+      // Fenster SOFORT beim Antippen öffnen – Handy-Browser blockieren Fenster, die erst nach einer Wartezeit aufgehen
+      let w = null;
+      try { w = window.open('', '_blank'); } catch { w = null; }
       try {
         const url = await Store.dropbox.startAuth($('#dbxKey').value, $('#dbxPath').value);
-        window.open(url, '_blank', 'noopener');
-        toast('Dropbox geöffnet – Code kopieren und hier einfügen');
-        setTimeout(() => $('#dbxCode')?.focus(), 300);
-      } catch (e) { alert(e.message); }
+        // Rückfallebene: Link zum Antippen, falls sich kein Fenster geöffnet hat
+        const box = $('#dbxLinkBox');
+        if (box) box.innerHTML = `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${icon('link')} Dropbox-Anmeldung öffnen</a><span class="muted small">falls sich nichts geöffnet hat</span>`;
+        if (w && !w.closed) {
+          try { w.opener = null; } catch { /* egal */ }
+          w.location.href = url;
+          toast('Dropbox geöffnet – „Zulassen“, Code kopieren und hier einfügen');
+        } else toast('Bitte „Dropbox-Anmeldung öffnen“ antippen');
+      } catch (e) { if (w) w.close(); alert(e.message); }
     },
     'dbx-finish': async (id, el) => {
       el.disabled = true; el.textContent = 'Verbinde …';

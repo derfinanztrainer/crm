@@ -3,7 +3,7 @@
  * Strategie "Netz zuerst": Updates kommen sofort an, ohne Netz wird die zuletzt geladene Version genutzt.
  * Anfragen an Dropbox (andere Domain) werden nie zwischengespeichert – Kundendaten landen nicht im Cache.
  */
-const CACHE = 'crm-v26';
+const CACHE = 'crm-v27';
 const CORE = ['./', './index.html', './css/app.css', './js/storage.js', './js/brain.js', './js/erkennung.js', './js/ai.js', './js/app.js',
   './manifest.webmanifest', './mobil.html', './mobil.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png'];
 
