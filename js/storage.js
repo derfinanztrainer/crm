@@ -232,6 +232,22 @@ const Store = (() => {
     });
   }
 
+  // Anmeldeadresse VORAB erzeugen (für einen echten Link – Handy-Browser blockieren nachträglich geöffnete Fenster).
+  // Bleibt 30 Minuten gültig und übersteht ein Neuladen der Seite, damit der kopierte Code danach noch passt.
+  const PKCE_INFO = 'vbcrm.pkceInfo';
+  async function prepareAuth(appKey, path) {
+    const key = (appKey || '').trim();
+    if (!key) return null;
+    const info = read(PKCE_INFO, null);
+    if (info && info.key === key && Date.now() - info.ts < 30 * 60000 && localStorage.getItem(K.pkce)) {
+      setConfig(key, path);
+      return info.url;
+    }
+    const url = await startAuth(key, path);
+    write(PKCE_INFO, { key, url, ts: Date.now() });
+    return url;
+  }
+
   async function finishAuth(code) {
     const verifier = localStorage.getItem(K.pkce);
     if (!verifier) throw new Error('Bitte zuerst „Bei Dropbox anmelden" klicken.');
@@ -249,7 +265,7 @@ const Store = (() => {
     cfg.accessToken = j.access_token;
     cfg.expiresAt = Date.now() + (j.expires_in || 14400) * 1000;
     saveCfg();
-    localStorage.removeItem(K.pkce);
+    localStorage.removeItem(K.pkce); localStorage.removeItem(PKCE_INFO);
     meta.rev = null;
     if (hasData()) { meta.dirty = true; meta.gen++; } // vorhandene lokale Daten mit Dropbox zusammenführen
     persist();
@@ -310,6 +326,6 @@ const Store = (() => {
     config: () => ({ appKey: cfg.appKey, path: cfg.path, connected: connected(), lastSync: meta.lastSync, dirty: meta.dirty }),
     syncNow: () => sync(),
     start,
-    dropbox: { startAuth, finishAuth, disconnect, setConfig },
+    dropbox: { startAuth, prepareAuth, finishAuth, disconnect, setConfig },
   };
 })();

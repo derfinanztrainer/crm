@@ -669,3 +669,4 @@ body.mobil #toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
 .m-row .btn { flex: 1; justify-content: center; }
 .dbx-link { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 .dbx-link:empty { display: none; }
+.dbx-auth-link.wait { opacity: .6; }

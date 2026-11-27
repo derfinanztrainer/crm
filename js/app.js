@@ -1474,7 +1474,7 @@
             ${field('App-Key deiner Dropbox-App', 'appKey', cfg.appKey, { attrs: 'id="dbxKey" autocomplete="off" spellcheck="false" autocapitalize="off"' })}
             ${field('Speicherort in der Dropbox', 'path', cfg.path, { attrs: 'id="dbxPath" spellcheck="false" autocapitalize="off"' })}
           </div></li>
-          <li><button class="btn btn-primary" data-action="dbx-auth">Bei Dropbox anmelden</button>
+          <li><a class="btn btn-primary dbx-auth-link" id="dbxAuthLink" href="#" target="_blank" rel="noopener">Bei Dropbox anmelden</a>
             <span class="muted small">Öffnet Dropbox in einem neuen Fenster: dort „Zulassen" klicken und den angezeigten Code kopieren (am Handy: Code lange antippen → Kopieren, dann mit „Fertig“/„Schließen“ zurück).</span>
             <div class="dbx-link" id="dbxLinkBox"></div></li>
           <li><div class="inline-form"><input id="dbxCode" type="text" placeholder="Code hier einfügen" autocomplete="off" spellcheck="false" autocapitalize="off">
@@ -1502,6 +1502,30 @@
   function afterSettings() {
     const k = $('#dbxKey'), p = $('#dbxPath');
     if (k) { const save = () => Store.dropbox.setConfig(k.value, p.value); k.addEventListener('change', save); p.addEventListener('change', save); }
+    // „Bei Dropbox anmelden“ ist ein echter Link: Adresse wird vorbereitet, sobald ein App-Key da ist
+    const link = $('#dbxAuthLink');
+    if (link && k) {
+      let t = null;
+      const prep = async () => {
+        link.classList.add('wait'); link.setAttribute('href', '#');
+        try {
+          const url = await Store.dropbox.prepareAuth(k.value, p.value);
+          if (url) { link.setAttribute('href', url); link.classList.remove('wait'); }
+        } catch (e) { console.warn(e); }
+      };
+      k.addEventListener('input', () => { clearTimeout(t); t = setTimeout(prep, 500); });
+      link.addEventListener('click', e => {
+        if (link.getAttribute('href') === '#') {
+          e.preventDefault();
+          alert(k.value.trim() ? 'Einen Moment – die Anmeldung wird vorbereitet. Bitte gleich noch einmal tippen.' : 'Bitte zuerst den App-Key deiner Dropbox-App eintragen.');
+          if (!k.value.trim()) k.focus(); else prep();
+          return;
+        }
+        toast('Bei Dropbox „Zulassen“, Code kopieren und hier einfügen');
+        setTimeout(() => $('#dbxCode')?.focus(), 600);
+      });
+      if (k.value.trim()) prep();
+    }
     const f = $('#importFile');
     f.addEventListener('change', async () => {
       const file = f.files[0]; if (!file) return;
@@ -2199,7 +2223,17 @@
     Store.start();
     scheduleAuto();
     // Offline-Start auf dem Handy (nur bei https, nicht beim Öffnen als lokale Datei)
-    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      const hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
+      // Neue Version installiert → einmal neu laden (nicht während gespeichert wird oder ein Formular offen ist)
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController || reloaded) return;
+        const go = () => { if (!modalOpen() && !['pending', 'syncing'].includes(Store.status().state)) { reloaded = true; location.reload(); } else setTimeout(go, 3000); };
+        go();
+      });
+    }
   }
   init();
 })();
