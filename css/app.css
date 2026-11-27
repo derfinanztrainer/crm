@@ -650,7 +650,7 @@ body.mobil #toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
 .m-form { display: flex; flex-direction: column; gap: 12px; }
 .m-form .field { display: flex; flex-direction: column; gap: 5px; }
 .m-form .field > span { font-size: 13px; font-weight: 600; color: var(--muted); }
-.m-form input, .m-form textarea { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; }
+.m-form input:not([type=checkbox]), .m-form textarea { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; }
 .m-via { font-size: 12.5px; color: var(--muted); }
 .m-via.ok { color: #166534; font-weight: 600; }
 .m-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
@@ -670,3 +670,9 @@ body.mobil #toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
 .dbx-link { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 .dbx-link:empty { display: none; }
 .dbx-auth-link.wait { opacity: .6; }
+
+/* Gruppen am Handy: antippbare Schaltflächen statt Kästchen (ausgewählt = blau) */
+.m-chips .chip-check { position: relative; padding: 8px 14px; font-size: 15px; -webkit-tap-highlight-color: transparent; }
+.m-chips .chip-check input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.m-chips .chip-check:has(input:checked) { background: var(--primary); border-color: var(--primary); color: #fff; }
+.m-chips .chip-check:has(input:checked)::before { content: '✓ '; font-weight: 700; }
